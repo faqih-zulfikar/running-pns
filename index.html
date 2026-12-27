@@ -44,8 +44,12 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
 #pause{position:absolute;top:10px;right:10px;padding:4px 12px;min-height:40px;font-size:16px;opacity:.9}
 .keys{font-size:14px;opacity:.85}
 #pad{display:none;position:absolute;left:0;right:0;bottom:8px;justify-content:space-between;padding:0 10px;pointer-events:none}
-#pad button{pointer-events:auto;width:56px;height:56px;padding:0;font-size:22px;opacity:.75}
-@media(pointer:coarse){#pad{display:flex}}
+#pad button{pointer-events:auto;width:52px;height:52px;padding:0;font-size:20px;opacity:.38;margin:3px}
+#pad button:active{opacity:.7}
+@media(pointer:coarse){#pad{display:flex}.nopad #pad{display:none}}
+.card{touch-action:pan-y}
+@media(pointer:coarse) and (orientation:portrait){header,main>.note{display:none}main{padding:6px}#wrap{border-width:3px;border-radius:12px;box-shadow:none}}
+#padT{display:none;font-size:14px;min-height:36px;padding:2px 12px}@media(pointer:coarse){#padT{display:inline-block}}
 .note{font-size:14px;opacity:.75;margin-top:10px}
 .card{max-height:100%;overflow:auto}
 #mus{position:absolute;top:10px;right:64px;padding:4px 12px;min-height:40px;font-size:16px;opacity:.9}
@@ -85,7 +89,7 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
       <div class="uni" id="uni"></div>
       <p style="margin:6px 0 0">Kendaraan bonus di jalur rel:</p>
       <div class="uni" id="rideSel"></div>
-      <button id="go">Berangkat!</button>
+      <button id="go">Berangkat!</button><br><button class="alt" id="padT"></button>
       <p class="note" id="bestTxt">Menyiapkan dunia 3D…</p>
     </div>
   </div>
@@ -116,16 +120,18 @@ if(!window.THREE){$('bestTxt').textContent='Mesin 3D gagal dimuat. Periksa konek
 else{
 const T=THREE,wrap=$('wrap'),hc=$('hud'),cx=hc.getContext('2d');
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:!!window.RPNS_TEST});
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+/* HP / layar sentuh: kontrol lebih memaafkan dan grafis lebih ringan */
+const TOUCH=matchMedia('(pointer:coarse)').matches,LITE=TOUCH;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=LITE?T.PCFShadowMap:T.PCFSoftShadowMap;
 wrap.insertBefore(renderer.domElement,hc);
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(60,1,.1,500);
 let W=0,H=0,DPR=1;
-function size(){DPR=Math.min(2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')?Math.max(240,innerHeight-28):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
+function size(){DPR=Math.min(LITE?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)?Math.max(240,innerHeight-28):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
   renderer.setPixelRatio(DPR);renderer.setSize(w,h,false);renderer.domElement.style.height=h+'px';
   hc.width=w*DPR;hc.height=h*DPR;hc.style.width=w+'px';hc.style.height=h+'px';W=w;H=h;cx.setTransform(DPR,0,0,DPR,0,0);
   cam.aspect=w/h;cam.updateProjectionMatrix()}
-const ro=new ResizeObserver(size);ro.observe(wrap);size();
+const ro=new ResizeObserver(size);ro.observe(wrap);size();addEventListener('resize',size);
 
 const DAYS=['Senin','Selasa','Rabu','Kamis','Jumat'];
 let store={best:0,day:1,uni:'biru',music:true,ride:'skate'};
@@ -248,7 +254,7 @@ const skyTex=[...SKY,...SKYG].map(s=>ctex(4,256,(g,w,h)=>{const q=g.createLinear
 scene.fog=new T.Fog(SKY[0][2],38,110);
 const hemi=new T.HemisphereLight('#ffffff','#8a7a55',.7);scene.add(hemi);
 const sun=new T.DirectionalLight('#fff1d6',.8);sun.position.set(7,15,11);sun.target.position.set(0,0,-8);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:24,bottom:-20,near:1,far:70});sun.shadow.bias=-.0006;
+sun.castShadow=true;sun.shadow.mapSize.set(LITE?1024:2048,LITE?1024:2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:24,bottom:-20,near:1,far:70});sun.shadow.bias=-.0006;
 const sunTex=ctex(128,128,(g,w)=>{const q=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);q.addColorStop(0,'#fffbe0');q.addColorStop(.28,'#ffe066');q.addColorStop(.34,'#ffe06688');q.addColorStop(1,'#ffe06600');g.fillStyle=q;g.fillRect(0,0,w,w)});
 const sunS=new T.Sprite(new T.SpriteMaterial({map:sunTex,fog:false,depthWrite:false}));sunS.scale.set(60,60,1);sunS.position.set(95,58,-260);scene.add(sunS);
 // far skyline + clouds (no fog, static)
@@ -289,7 +295,7 @@ const RN=1600,rainPos=new Float32Array(RN*6),rainGeo=new T.BufferGeometry();
 const rainDrop=(i,y)=>{const x=rnd(-16,16),z=rnd(-60,9);y=y??rnd(0,16);rainPos.set([x,y,z,x+.05,y+.55,z+.12],i*6)};
 for(let i=0;i<RN;i++)rainDrop(i);rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3));
 const rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:'#dce8f8',transparent:true,opacity:.5}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
-function stepRain(dt,dz){if(!rain.visible)return;const n=Math.round(RN*WET());rainGeo.setDrawRange(0,n*2);for(let i=0;i<n;i++){const j=i*6;let y=rainPos[j+1]-20*dt,z=rainPos[j+2]+dz;if(y<0||z>9){rainDrop(i,y<0?16:undefined);continue}rainPos[j+1]=y;rainPos[j+4]=y+.55;rainPos[j+2]=z;rainPos[j+5]=z+.12}rainGeo.attributes.position.needsUpdate=true}
+function stepRain(dt,dz){if(!rain.visible)return;const n=Math.round(RN*WET()*(LITE?.45:1));rainGeo.setDrawRange(0,n*2);for(let i=0;i<n;i++){const j=i*6;let y=rainPos[j+1]-20*dt,z=rainPos[j+2]+dz;if(y<0||z>9){rainDrop(i,y<0?16:undefined);continue}rainPos[j+1]=y;rainPos[j+4]=y+.55;rainPos[j+2]=z;rainPos[j+5]=z+.12}rainGeo.attributes.position.needsUpdate=true}
 
 // ---------- uniforms ----------
 const batikTex=ctex(256,256,(g,w)=>{g.fillStyle='#1f3c94';g.fillRect(0,0,w,w);
@@ -552,10 +558,13 @@ function stepParts(dt,dz){for(const p of parts){if(p.life<=0)continue;p.life-=dt
 // ================= game state =================
 let S=null,run=false,paused=false,last=0;
 function clearWorld(){if(!S)return;for(const o of S.objs)o.mesh&&scene.remove(o.mesh);for(const p of S.props)scene.remove(p.mesh);for(const p of S.peds||[])scene.remove(p.r.g);for(const p of parts){p.life=0;p.m.visible=false}}
+/* tingkat kesulitan 0..1: tiap minggu naik 0,3, tiap hari dalam minggu naik 0,05; mentok di minggu ke-4 */
+const difK=d=>Math.min(1,Math.floor((d-1)/5)*.3+((d-1)%5)*.05);
 function newGame(){
   clearWorld();
   const d=dayNow();
-  S={joy:0,end:'',kopiN:0,ojolN:0,day:d,L:2300+(d-1)*350,d:0,t:0,pen:0,base:15+(d-1)*1.6,v:0,lane:0,px:0,jy:0,vy:0,air:false,slide:0,
+  const k=difK(d);
+  S={k,joy:0,bufU:0,end:'',kopiN:0,ojolN:0,day:d,L:Math.round(2300+k*1200),d:0,t:0,pen:0,base:15*(1+.5*k)*(TOUCH?.9:1),v:0,lane:0,px:0,jy:0,vy:0,air:false,slide:0,
      coins:0,hits:0,inv:0,shield:false,kopi:0,ojol:0,stun:0,objs:[],props:[],pops:[],nextSpawn:30,nextProp:0,anim:0,gate:false,done:false,shake:0,dust:0,peds:[],nextPed:10,board:0,gy:0,lives:3,chase:0,chZ:16,chX:0,over:null,pv:0,slip:0,stepI:0,wx:weatherFor(d)};
   for(let z=-4;z<100;z+=6)addProp(z);for(let z=8;z<90;z+=rnd(10,22))addPed(z);
   curSky=-1;rain.visible=WET()>0;
@@ -589,7 +598,7 @@ function spawn(){
   if(r<.14&&!S.objs.some(o=>o.t==='ojol')&&S.ojol<=0&&S.d>250){addObj({t:'ojol',z,lane:pick([-1,0,1])});return}
   if(r<.34){const l=pick([-1,0,1]);for(let i=0;i<5;i++)addObj({t:'coin',z:z+i*3,lane:l});return}
   if(r<.40){addObj({t:pick(['kopi','kopi','absen']),z,lane:pick([-1,0,1])});return}
-  const lanes=[-1,0,1].sort(()=>Math.random()-.5),n=Math.random()<.35+S.day*.04?2:1;
+  const lanes=[-1,0,1].sort(()=>Math.random()-.5),n=Math.random()<.3+S.k*.25?2:1;
   const pool=[['lubang','kucing','jemuran','gerobak'],['lubang','spanduk','angkot','motor','motor'],['kerucut','portal','pot','motor']][ph].slice();if(WET())pool.push('genangan','genangan');
   for(let i=0;i<n;i++){const t=pick(pool);addObj({t,z:z+(i?rnd(0,2):0),lane:lanes[i]})}
   const free=lanes[n];if(Math.random()<.5)addObj({t:'coin',z,lane:free});
@@ -599,7 +608,7 @@ function spawnRail(z,r,L3){
   if(r<.12&&S.board<=0&&!S.objs.some(o=>o.t==='papan')){addObj({t:'papan',z,lane:pick([-1,0,1])});return}
   if(r<.26){const l=pick([-1,0,1]);for(let i=0;i<6;i++)addObj({t:'coin',z:z+i*3,lane:l});return}
   if(r<.31){addObj({t:pick(['kopi','absen']),z,lane:pick([-1,0,1])});return}
-  if(r<.66){const ln=L3(),n=Math.random()<.45+S.day*.03?2:1;let far=0;
+  if(r<.66){const ln=L3(),n=Math.random()<.4+S.k*.2?2:1;let far=0;
     for(let i=0;i<n;i++){const len=pick([20,40,40]),ramp=i===0&&Math.random()<.65,zz=z+(i?rnd(2,10):0);addObj({t:'krl',z:zz,lane:ln[i],len,ramp});
       for(let k=0;k<Math.floor(len/5);k++)addObj({t:'coin',z:zz+(ramp?RAMP:0)+3+k*4,lane:ln[i],y:KH});far=Math.max(far,zz-z+len+(ramp?RAMP:0))}
     if(Math.random()<.5)addObj({t:pick(['bantalan','palang']),z:z+rnd(4,12),lane:ln[n]});return far+6}
@@ -626,7 +635,8 @@ function hit(o){
 function act(k){
   if(!run||paused)return;
   if(k==='left'||k==='right'){const l=Math.max(-1,Math.min(1,S.lane+(k==='left'?-1:1)));if(l!==S.lane){if(groundAt(l)>S.jy+.7){S.shake=.2;snd(150,.12,'square',.05,-40);pop('Mentok badan KRL!','#ffb36b')}else S.lane=l}}
-  if(k==='up'&&!S.air&&S.ojol<=0){S.air=true;S.vy=S.board>0?(store.ride==='skuter'?11.2:11.8):7.2;S.slide=0;snd(380,.12,'square',.05,200);burst(S.px*LX,.05,.1,'#d8cbb0',5,1.2,.12,.4,.4)}
+  if(k==='up'&&S.air&&S.ojol<=0)S.bufU=.2;
+  if(k==='up'&&!S.air&&S.ojol<=0){S.bufU=0;S.air=true;S.vy=S.board>0?(store.ride==='skuter'?11.2:11.8):7.2;S.slide=0;snd(380,.12,'square',.05,200);burst(S.px*LX,.05,.1,'#d8cbb0',5,1.2,.12,.4,.4)}
   if(k==='down'&&S.ojol<=0){if(S.air)S.vy=-12;S.slide=.7;snd(220,.1,'triangle',.05,-80)}
 }
 
@@ -637,13 +647,13 @@ function update(dt){
   S.v+=(target-S.v)*Math.min(1,dt*3);
   const dz=S.v*dt;S.d+=dz;
   const wet=WET();
-  if(wet>0&&S.ojol<=0){S.pv+=((S.lane-S.px)*70-S.pv*(13-6*wet))*dt;S.px+=S.pv*dt;if(S.slip>0)S.px+=Math.sin(S.anim*13)*.9*dt}
+  if(wet>0&&S.ojol<=0){const ww=wet*(TOUCH?.4:1);S.pv+=((S.lane-S.px)*70-S.pv*(13-6*ww))*dt;S.px+=S.pv*dt;if(S.slip>0)S.px+=Math.sin(S.anim*13)*.9*(TOUCH?.4:1)*dt}
   else{S.px+=(S.lane-S.px)*Math.min(1,dt*14);S.pv=0}
   const x=S.px*LX;
   if(S.chase>0){S.chase-=dt;if(S.chase<=0){S.chase=0;pop('Petugas menyerah, aman!','#7cf29a')}}
   {const tz=S.chase>0?(S.chase<2.5?2.6+(2.5-S.chase)*4:2.6):18;S.chZ+=(tz-S.chZ)*Math.min(1,dt*(S.chase>0?2.5:1));S.chX+=(S.px-S.chX)*Math.min(1,dt*2.5)}
   if(S.board>0){S.board-=dt;if(S.board<=0){S.board=0;pop(store.ride==='skuter'?'Baterai skuter habis':'Turun dari skateboard','#fff')}}
-  for(const k of['slide','inv','kopi','stun','shake','slip','joy'])S[k]=Math.max(0,S[k]-dt);
+  for(const k of['slide','inv','kopi','stun','shake','slip','joy','bufU'])S[k]=Math.max(0,S[k]-dt);
   if(S.ojol>0){S.ojol-=dt;if(S.ojol<=0){pop('Turun dari ojol, lari lagi!','#fff');S.inv=1}}
   if(S.ojol<=0&&!S.air&&S.board<=0){const si=Math.floor(S.anim*(S.stun>0?8:15)/Math.PI);if(si!==S.stepI){S.stepI=si;footstep(wet>0);if(wet>0)burst(x+rnd(-.2,.2),.05,.1,'#cfe4ff',3,1.3,.05,.3,.6)}}
   S.nextPed-=dz;if(S.nextPed<=0){addPed(100);S.nextPed=rnd(9,18)}
@@ -651,7 +661,7 @@ function update(dt){
   S.dust-=dt;if(S.dust<=0){S.dust=S.ojol>0?.05:.11;
     if(S.ojol>0)burst(x,.45,1.1,'#bbbbbb',1,.5,.14,.5,.3);
     else if(!S.air)burst(x+rnd(-.15,.15),.05,.15,S.slide>0?'#e8dcc0':'#d8cbb0',S.slide>0?3:1,.6,.11,.45,.5)}
-  S.nextSpawn-=dz;if(S.nextSpawn<=0){const extra=spawn()||0;S.nextSpawn=rnd(13,19)-Math.min(4,S.day*.5)-prog*4+extra}
+  S.nextSpawn-=dz;if(S.nextSpawn<=0){const extra=spawn()||0;S.nextSpawn=rnd(13,19)-S.k*2.5-prog*3+(TOUCH?1.5:0)+extra}
   S.nextProp-=dz;if(S.nextProp<=0){addProp(100);S.nextProp=rnd(5,8)}
   const pl_=Math.round(S.px);
   for(const o of S.objs){
@@ -670,13 +680,13 @@ function update(dt){
     if(o.t==='papan'){o.gone=true;S.board=10;S.joy=1.4;pop(store.ride==='skuter'?'Skuter listrik! Ngebut & lompat tinggi':'Skateboard! Lompat ke atap KRL','#ffb36b');snd(500,.3,'square',.05,500);burst(ox,.8,-o.z,['#ff9a4a','#fff'],16,3,.09,.6);continue}
     if(o.t==='ojol'){o.gone=true;S.ojolN++;S.board=0;S.ojol=6;S.joy=1.4;S.air=false;S.jy=0;S.slide=0;pop('Naik ojol! Ngebut 6 detik','#7cf29a');snd(300,.4,'sawtooth',.05,400);burst(ox,.8,-o.z,['#7cf29a','#fff'],16,3,.09,.6);continue}
     const k=KIND[o.t];
-    if(Math.abs(o.z)>.6)continue;
-    if(k==='jump'&&S.jy>.35)continue;
+    if(Math.abs(o.z)>(TOUCH?.45:.6))continue;
+    if(k==='jump'&&S.jy>(TOUCH?.22:.35))continue;
     if(k==='slide'&&S.slide>0)continue;
     o.gone=true;hit(o);
   }
   const g=groundAt(Math.round(S.px));S.gy=g;
-  if(S.air){S.jy+=S.vy*dt;S.vy-=22*dt;if(S.jy<=g&&S.vy<=0){S.jy=g;S.air=false;burst(x,g+.05,.1,'#d8cbb0',7,1.4,.13,.45,.4);if(S.board>0)snd(160,.08,'triangle',.06)}}
+  if(S.air){S.jy+=S.vy*dt;S.vy-=22*dt;if(S.jy<=g&&S.vy<=0){S.jy=g;S.air=false;burst(x,g+.05,.1,'#d8cbb0',7,1.4,.13,.45,.4);if(S.board>0)snd(160,.08,'triangle',.06);if(S.bufU>0)act('up')}}
   else if(g<S.jy-.05){S.air=true;S.vy=0}else if(g>S.jy&&g<=S.jy+.7)S.jy=g;
   S.objs=S.objs.filter(o=>{const keep=o.z>-3-(o.len||0)-(o.ramp?RAMP:0)&&(!o.gone||o.t==='gate');if(!keep)scene.remove(o.mesh);return keep});
   for(const p of S.props)p.z-=dz;S.props=S.props.filter(p=>{if(p.z>-9)return true;scene.remove(p.mesh);return false});
@@ -757,7 +767,7 @@ function hud(){
   avatar(cx,LOOK.av,exNow(),((performance.now()/1000+runner.fph)%3.9)<.13);cx.restore();
   cx.fillStyle=late?'#ff8a7a':'#fff';cx.font='800 30px "Baloo 2",sans-serif';cx.textAlign='left';cx.fillText(fmt(c),64,48);
   if(!nar){cx.font='600 13px "Baloo 2",sans-serif';cx.fillStyle='#cfe0ff';cx.fillText(late?'TERLAMBAT':'KRL 07.30',154,32);cx.fillText(DAYS[(S.day-1)%5],154,50)}
-  const pw=Math.min(W-(W<600?220:290),420),x0=Math.max((W-pw)/2,W<600?0:250)+(W<600?44:0),y0=20;
+  const nr=W<600,pw=nr?W-36:Math.min(W-290,420),x0=nr?18:Math.max((W-pw)/2,250),y0=nr?90:20;
   box(x0-8,y0-8,pw+16,46,'#0b1d3a99',12);
   box(x0,y0,pw,10,'#ffffff44',5);box(x0,y0,pw*Math.min(1,S.d/S.L),10,'#f2b400',5);
   cx.font='600 12px "Baloo 2",sans-serif';cx.fillStyle='#fff';cx.textAlign='left';cx.fillText('Rumah',x0,y0+28);cx.textAlign='right';cx.fillText('Stasiun',x0+pw,y0+28);cx.textAlign='center';cx.fillText(PH[phase()],x0+pw/2,y0+28);
@@ -769,7 +779,7 @@ function hud(){
   if(WET())tags.push([S.wx==='hujan'?'Hujan, licin':'Gerimis','#4a6a8a']);
   for(let i=0;i<3;i++)heart(W-(W<600?150:160)+i*26,62,9,i<S.lives?'#ff4a5a':'#ffffff55');
   if(S.chase>0)tags.unshift(['Dikejar petugas '+S.chase.toFixed(1),'#c0302a']);
-  let y=76;cx.font='700 15px "Baloo 2",sans-serif';cx.textAlign='left';
+  let y=nr?136:76;cx.font='700 15px "Baloo 2",sans-serif';cx.textAlign='left';
   for(const[t,col]of tags){const w=cx.measureText(t).width+20;box(10,y,w,26,col,8);cx.fillStyle='#fff';cx.fillText(t,20,y+18);y+=32}
   cx.textAlign='center';
   S.pops.forEach((p,i)=>{cx.globalAlpha=Math.min(1,p.t*2);cx.font='800 '+(W<600?18:24)+'px "Baloo 2",sans-serif';cx.lineWidth=5;cx.strokeStyle='#0b1d3a';const yy=H*.3-i*30-(1.3-p.t)*30;cx.strokeText(p.txt,W/2,yy);cx.fillStyle=p.col;cx.fillText(p.txt,W/2,yy)});
@@ -825,10 +835,12 @@ addEventListener('blur',()=>setPause(true));
 const KEYS={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',' ':'up',ArrowDown:'down',s:'down',S:'down'};
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){setPause(!paused);return}const k=KEYS[e.key];if(k&&run){e.preventDefault();act(k)}});
 let sx=0,sy=0,st=0;
-const tgt=renderer.domElement;
-tgt.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;st=1});
-tgt.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>28){act(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));st=0}});
-addEventListener('pointerup',()=>{st=0});
+const tgt=wrap;
+tgt.addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov:not([hidden])'))return;sx=e.clientX;sy=e.clientY;st=1});
+tgt.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>(TOUCH?22:28)){act(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));st=0}});
+addEventListener('pointerup',()=>{st=0});addEventListener('pointercancel',()=>{st=0});
+function padBtn(){const on=store.pad!==false;document.documentElement.classList.toggle('nopad',!on);$('padT').textContent='Tombol layar: '+(on?'tampil':'sembunyi (cukup usap)')}
+$('padT').onclick=()=>{store.pad=store.pad===false;save();padBtn()};padBtn();
 document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.k)}));
 if(window.RPNS_TEST)window.RPNS={start,update,render,act,finish:r=>finish(r),S:()=>S,store:()=>store,buildPlayer,canvas:renderer.domElement,hud:hc};
 
