@@ -48,6 +48,11 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
 #pad button:active{opacity:.7}
 @media(pointer:coarse){#pad{display:flex}.nopad #pad{display:none}}
 .card{touch-action:pan-y}
+#keluar{display:none;position:absolute;top:10px;right:118px;padding:4px 12px;min-height:40px;font-size:16px;opacity:.9}.emb #keluar{display:block}
+/* layar pendek (HP mendatar): judul hilang, kartu ringkas, tombol Berangkat selalu terlihat */
+@media(max-height:520px){header,main>.note{display:none}main{padding:4px}.emb main{padding:2px}#wrap{border-width:3px;border-radius:12px;box-shadow:none}
+  .ov{padding:8px}.card{padding:10px 16px 0}.card h2{font-size:24px}.card p{margin:3px 0;font-size:14px;line-height:1.35}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0;font-size:13px;line-height:1.25}.grid b{font-size:15px}
+  #menu .card #go{position:sticky;bottom:0;z-index:1;margin:6px 4px 8px}#res .card{padding-bottom:10px}}
 @media(pointer:coarse) and (orientation:portrait){header,main>.note{display:none}main{padding:6px}#wrap{border-width:3px;border-radius:12px;box-shadow:none}}
 #padT{display:none;font-size:14px;min-height:36px;padding:2px 12px}@media(pointer:coarse){#padT{display:inline-block}}
 .note{font-size:14px;opacity:.75;margin-top:10px}
@@ -68,6 +73,7 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
   <canvas id="hud"></canvas>
   <button id="pause" hidden>II</button>
   <button id="mus" aria-pressed="true" title="Musik latar">♪</button>
+  <button id="keluar" title="Batal, kembali ke kantor" aria-label="Batal, kembali ke kantor">✕</button>
   <div id="pad"><span><button data-k="left">◀</button><button data-k="right">▶</button></span><span><button data-k="down">▼</button><button data-k="up">▲</button></span></div>
   <div class="ov" id="menu">
     <div class="card">
@@ -127,7 +133,7 @@ wrap.insertBefore(renderer.domElement,hc);
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(60,1,.1,500);
 let W=0,H=0,DPR=1;
-function size(){DPR=Math.min(LITE?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)?Math.max(240,innerHeight-28):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
+function size(){DPR=Math.min(LITE?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)||innerHeight<=520?Math.max(200,innerHeight-2*wrap.offsetTop-(wrap.offsetHeight-wrap.clientHeight)):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
   renderer.setPixelRatio(DPR);renderer.setSize(w,h,false);renderer.domElement.style.height=h+'px';
   hc.width=w*DPR;hc.height=h*DPR;hc.style.width=w+'px';hc.style.height=h+'px';W=w;H=h;cx.setTransform(DPR,0,0,DPR,0,0);
   cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -156,7 +162,9 @@ const orDari=o=>({li:Math.max(0,Math.min(19,parseInt(o.li)||0)),nm:String(o.nm||
 let OR=(()=>{const h=new URLSearchParams(location.hash.slice(1));if(!h.has('or'))return null;return orDari({li:h.get('li'),nm:h.get('nm'),g:h.get('g'),hj:h.get('hj'),uni:h.get('uni'),ke:h.get('ke'),emb:h.get('emb')==='1'&&window.parent!==window})})();
 let PF=OR&&OR.nm?{nm:OR.nm,g:OR.g,hj:OR.hj}:(semGet().pf||null);
 let EMB=null;/* sematan artifact Claude: input dari Office Rush, hasil lewat embed.emit */
-if(OR&&OR.emb){document.documentElement.classList.add('emb');size();addEventListener('resize',size)}
+/* pesan ke Office Rush (iframe atau sematan artifact) */
+function keKantorMsg(m){if(EMB&&EMB.emit){try{EMB.emit(m)}catch(e){}return}if(OR&&OR.emb)try{window.parent.postMessage(m,'*')}catch(e){}}
+if(OR&&OR.emb){document.documentElement.classList.add('emb');size();addEventListener('resize',size);keKantorMsg({t:'rpns-siap'})}
 if(OR&&OR.nm)semSet({pf:PF});
 const dayNow=()=>OR?OR.li+1:store.day;
 window.claude?.hot?.snapshot?.(()=>store);
@@ -830,7 +838,7 @@ function setPause(p){if(!run)return;paused=p;$('pz').hidden=!p;if(p){musStop();r
 
 $('go').onclick=start;$('again').onclick=start;
 $('next').onclick=()=>{store.day++;save();buildPlayer();start()};
-$('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);
+$('pause').onclick=()=>setPause(true);$('keluar').onclick=()=>{if(run)setPause(true);keKantorMsg({t:'rpns-batal'})};$('resume').onclick=()=>setPause(false);
 addEventListener('blur',()=>setPause(true));
 const KEYS={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',' ':'up',ArrowDown:'down',s:'down',S:'down'};
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){setPause(!paused);return}const k=KEYS[e.key];if(k&&run){e.preventDefault();act(k)}});
@@ -846,7 +854,7 @@ if(window.RPNS_TEST)window.RPNS={start,update,render,act,finish:r=>finish(r),S:(
 
 const boot=d=>{if(d&&d.day){store=Object.assign(store,d);buildPlayer()}newGame();showMenu();requestAnimationFrame(loop);
   (async()=>{try{const em=window.claude&&window.claude.use?await window.claude.use('embed'):null;const inp=em&&em.input?em.input():null;
-    if(em&&inp&&inp.or){EMB=em;OR=orDari({...inp,ke:'',emb:true});document.documentElement.classList.add('emb');size();PF=OR.nm?{nm:OR.nm,g:OR.g,hj:OR.hj}:PF;buildPlayer();newGame();showMenu()}}catch(e){}})()};
+    if(em&&inp&&inp.or){EMB=em;OR=orDari({...inp,ke:'',emb:true});document.documentElement.classList.add('emb');size();PF=OR.nm?{nm:OR.nm,g:OR.g,hj:OR.hj}:PF;buildPlayer();newGame();showMenu();keKantorMsg({t:'rpns-siap'})}}catch(e){}})()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 }
