@@ -27,6 +27,7 @@ main{max-width:1100px;margin:0 auto;padding:0 16px 20px}
 .card{background:var(--panel);color:var(--ink);border-radius:16px;padding:20px 22px;max-width:440px;width:100%;text-align:center;box-shadow:0 8px 0 #0004}
 .card h2{margin:0 0 4px;font-size:34px;line-height:1.05;color:var(--deep)}
 :root[data-theme=dark] .card h2{color:#8fb8ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card h2{color:#8fb8ff}}
 .card p{margin:6px 0}
 .stars{font-size:38px;letter-spacing:4px;color:#f2b400;line-height:1}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0;text-align:start}
@@ -69,6 +70,20 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
 #wrap #kamBox canvas{display:block;width:100%;height:auto}
 @media(pointer:coarse){#kamBox:not(.besar){bottom:80px}}
 #ktl{margin:8px 0}#ktl .keys{margin:4px 0}#ktl label{display:block;font-size:14px}#ktl input{width:min(100%,240px);accent-color:var(--blue);vertical-align:middle}
+/* layar judul */
+.awal header,.awal #mus,.awal #pad{display:none}.muat #wrap{height:78vh;background:linear-gradient(#6fa8e0,#ffcf9a)}.muat #menu{display:none}@media(max-height:520px),(pointer:coarse) and (orientation:portrait){.muat #wrap{height:calc(100vh - 32px)}}
+#judul #mulai:disabled{opacity:.75;cursor:progress}.awal main{padding-top:16px}
+#judul{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vh,16px);padding:clamp(14px,4%,44px);color:#fff;background:linear-gradient(90deg,#0b1d3af2 0,#0b1d3ad9 34%,#0b1d3a00 66%)}
+#judul[hidden]{display:none}
+#judul>*{max-width:min(46%,460px)}
+#judul h2{margin:0;line-height:0}#judul svg{width:100%;height:auto;overflow:visible}
+#judul p{margin:0;font-size:clamp(15px,1.7vw,19px);line-height:1.45;text-wrap:pretty}
+#judul #mulai{align-self:flex-start;margin:0;font-size:24px;min-height:56px;padding:8px 36px;background:#f2b400;color:#0b1d3a;box-shadow:0 5px 0 #a87400}
+#judul .dev{font-size:14px;line-height:1.35}#judul .dev a{display:inline-block;color:#ffd84d;font-weight:700;overflow-wrap:anywhere;padding:4px 0}
+#judul a:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+.tegak #judul{align-items:center;text-align:center;justify-content:flex-end;background:linear-gradient(0deg,#0b1d3af7 0,#0b1d3ae0 36%,#0b1d3a00 56%,#0b1d3a00 74%,#0b1d3a99 100%)}.tegak #judul>*{max-width:440px}
+.tegak #judul h2{position:absolute;top:18px;left:0;right:0;margin:auto;width:min(78%,360px)}.tegak #judul #mulai{align-self:center}
+@media(max-height:520px){#judul{gap:7px;padding:10px 22px}#judul h2{max-width:min(40%,250px)}#judul p{font-size:14px;line-height:1.3}#judul #mulai{min-height:44px;font-size:19px;padding:4px 28px}#judul .dev{font-size:12px}}
 #kalTrk{height:10px;border-radius:5px;background:#0002;overflow:hidden;margin:8px 0}#kalBar{height:100%;width:0;background:#1f9d55}
 </style>
 </head>
@@ -83,7 +98,7 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
   <div id="pad"><span><button data-k="left">◀</button><button data-k="right">▶</button></span><span><button data-k="down">▼</button><button data-k="up">▲</button></span></div>
   <div class="ov" id="menu">
     <div class="card">
-      <h2>Running PNS</h2>
+      <h2>Siap berangkat?</h2>
       <p>Alarm tidak bunyi! Bawa map berkas, lari dari rumah lewat jalan raya dan jalur rel, lalu naik KRL di stasiun sebelum <b>07.30</b>.</p>
       <div class="grid">
         <div><b>◀ ▶</b>pindah lajur</div>
@@ -124,15 +139,29 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
   </div>
   <div class="ov" id="pz" hidden><div class="card"><h2>Istirahat dulu</h2><p>Jam berhenti. Untung bukan jam kantor.</p><button id="resume">Lanjut lari</button></div></div>
   <div class="ov" id="kal" hidden><div class="card"><h2>Siapkan kamera</h2><div id="kalSlot"></div><p id="kalTxt" role="status"></p><div id="kalTrk"><div id="kalBar"></div></div><button id="kalUlang" hidden>Coba lagi</button><button class="alt" id="kalKb">Pakai kontrol biasa</button><button class="alt" id="kalBatal">Kembali</button></div></div>
+  <div id="judul">
+    <h2><svg viewBox="0 0 460 224" role="img" aria-label="Running PNS">
+      <g stroke="#f2b400" stroke-width="9" stroke-linecap="round"><path d="M8 128h74M30 152h46M2 176h62"/></g>
+      <g transform="skewX(-9)" font-family="'Baloo 2',system-ui,sans-serif" font-weight="800" stroke-linejoin="round" paint-order="stroke">
+        <text x="28" y="88" font-size="96" textLength="400" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#2f6fc0" stroke-width="16">RUNNING</text>
+        <text x="120" y="202" font-size="142" textLength="238" lengthAdjust="spacingAndGlyphs" fill="#ffd84d" stroke="#d63a2a" stroke-width="18">PNS</text></g>
+      <g transform="translate(398 156)" stroke-linecap="round"><circle r="42" fill="#fff" stroke="#173d73" stroke-width="9"/><path d="M0-32v5M0 32v-5M32 0h-5M-32 0h5" stroke="#173d73" stroke-width="4"/><path d="M0 0L-15 13" stroke="#173d73" stroke-width="7"/><path d="M0 0V26" stroke="#d63a2a" stroke-width="5"/><circle r="5" fill="#173d73"/></g>
+    </svg></h2>
+    <p>Alarm tidak bunyi dan KRL berangkat pukul 07.30! Bantu pegawai ini lari dari rumah ke stasiun: lompati lubang, hindari kereta, dan jangan sampai tertangkap petugas.</p>
+    <button id="mulai" disabled>Memuat…</button>
+    <div class="dev">Dikembangkan oleh Faqih Zulfikar<br><a href="https://longlifelearner007.blogspot.com/" target="_blank" rel="noopener">longlifelearner007.blogspot.com</a></div>
+  </div>
   <div id="kamBox" hidden><canvas id="kamCv" width="240" height="180"></canvas></div>
 </div>
 <p class="note">Game fiksi dan satir. Semua tokoh, instansi, dan stasiun rekaan. Jangan ditiru: berjalan di jalur rel KRL berbahaya dan dilarang.</p>
 </main>
+<script>/* layar judul tampil selagi mesin 3D diunduh; dari Office Rush langsung ke menu */
+if(/[#&]or(&|=|$)/.test(location.hash))document.getElementById('judul').hidden=true;else document.documentElement.classList.add('awal','muat',innerWidth<600&&innerHeight>innerWidth?'tegak':'datar')</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-if(!window.THREE){$('bestTxt').textContent='Mesin 3D gagal dimuat. Periksa koneksi lalu muat ulang halaman.';$('go').disabled=true}
+if(!window.THREE){$('bestTxt').textContent='Mesin 3D gagal dimuat. Periksa koneksi lalu muat ulang halaman.';$('go').disabled=true;$('mulai').textContent='Gagal memuat, coba lagi';$('mulai').disabled=false;$('mulai').onclick=()=>location.reload()}
 else{
 const T=THREE,wrap=$('wrap'),hc=$('hud'),cx=hc.getContext('2d');
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:!!window.RPNS_TEST});
@@ -145,7 +174,7 @@ const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(60,1,.1,500);
 let W=0,H=0,DPR=1;
 function size(){DPR=Math.min(LITE||KAM?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)||innerHeight<=520?Math.max(200,innerHeight-2*wrap.offsetTop-(wrap.offsetHeight-wrap.clientHeight)):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
-  renderer.setPixelRatio(DPR);renderer.setSize(w,h,false);renderer.domElement.style.height=h+'px';
+  document.documentElement.classList.toggle('tegak',h>=w);renderer.setPixelRatio(DPR);renderer.setSize(w,h,false);renderer.domElement.style.height=h+'px';
   hc.width=w*DPR;hc.height=h*DPR;hc.style.width=w+'px';hc.style.height=h+'px';W=w;H=h;cx.setTransform(DPR,0,0,DPR,0,0);
   cam.aspect=w/h;cam.updateProjectionMatrix()}
 const ro=new ResizeObserver(size);ro.observe(wrap);size();addEventListener('resize',size);
@@ -588,7 +617,13 @@ function newGame(){
   for(let z=-4;z<100;z+=6)addProp(z);for(let z=8;z<90;z+=rnd(10,22))addPed(z);
   curSky=-1;rain.visible=WET()>0;
 }
-const phase=()=>{const f=S.d/S.L;return f<.28?0:f<.55?1:2};
+/* layar judul: tokoh lari ke arah kamera, dunia bergerak menjauh */
+let JUDUL=false;const DIAM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function judulBuka(){JUDUL=true;document.documentElement.classList.add('awal');document.documentElement.classList.remove('muat');$('mulai').disabled=false;$('mulai').textContent='Mulai main';$('judul').hidden=false;$('menu').hidden=true;newGame();
+  addObj({t:'krlM',z:9,lane:-1,len:40});S.chZ=0;chasers.forEach((c,i)=>c.g.visible=i===1);chaserG.rotation.y=Math.PI;size()}
+function judulTutup(){if(!JUDUL)return;JUDUL=false;document.documentElement.classList.remove('awal');$('judul').hidden=true;$('menu').hidden=false;chaserG.rotation.y=0;cam.clearViewOffset();newGame();showMenu()}
+function judulGerak(dt){const v=DIAM?0:dt*11;S.d-=v;for(const l of[S.props,S.peds])for(const p of l){p.z+=v;if(p.z>104)p.z-=112}S.objs[0].z=9+Math.sin(S.anim*.5)*1.5}
+const phase=()=>{if(JUDUL)return 2;const f=S.d/S.L;return f<.28?0:f<.55?1:2};
 const PH=['Gang rumah','Jalan raya','Jalur rel KRL'];
 function clock(){return 6*3600+50*60+S.t*12+S.pen}
 function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,'0')+'.'+String(m).padStart(2,'0')}
@@ -716,6 +751,7 @@ function update(dt){
 // ================= render =================
 let camX=0,fov=60;
 function render(dt){
+  if(JUDUL)judulGerak(dt);
   const ph=phase();if(ph!==curPh)setPhase(ph);
   const si=Math.min(2,Math.floor(S.t/60));if(si!==curSky)setSky(si);
   const off=(S.d/8)%1;for(const t of roadT)t.offset.y=off;for(const k of kerbT){k[0].offset.y=off;k[1].offset.x=off}
@@ -747,7 +783,7 @@ function render(dt){
   if(onBike){setFace(ride.pas,exNow());ride.g.position.y=Math.abs(Math.sin(a*25))*.025;ride.g.rotation.z=(S.px-S.lane)*.35;pose(ride.pas,'sit',a);ride.pas.armL.rotation.x=1.2+Math.sin(a*8)*.1}
   else{const bd=S.board>0&&run,sk=bd&&store.ride!=='skuter';runner.g.position.y=S.jy+(bd?.17:0);runner.g.position.z=bd&&!sk?.12:0;
     const ex=exNow(),endM=S.done||S.over?(ex==='senang'?'cheer':ex==='panik'?'panic':'tired'):null;
-    const mode=endM||(!run?'idle':S.slide>0?'slide':bd?(sk?'skate':'scoot'):S.air?'jump':'run');pose(runner,mode,a*(endM?12:S.stun>0?8:15));setFace(runner,ex);
+    const mode=endM||(!run?(JUDUL&&!DIAM?'run':'idle'):S.slide>0?'slide':bd?(sk?'skate':'scoot'):S.air?'jump':'run');pose(runner,mode,a*(endM?12:S.stun>0?8:15));setFace(runner,ex);
     if(mode==='run'&&S.chase>0){const k=Math.sin(a*30)*.15;runner.armL.rotation.x=2.75+k;runner.armR.rotation.x=2.75-k;runner.armL.rotation.z=-.3;runner.armR.rotation.z=.3}
     runner.g.rotation.z=(S.px-S.lane)*.4+(S.slip>0?Math.sin(a*13)*.25:0);runner.g.rotation.y=(!run&&S.t===0)||S.done?Math.PI:sk&&S.slide<=0?1.25+(S.px-S.lane)*.4:(S.px-S.lane)*.5}
   boardG.visible=!onBike&&S.board>0&&run;boardG.position.y=S.jy;skateG.visible=store.ride!=='skuter';scootG.visible=store.ride==='skuter';skateG.rotation.z=S.air?a*16:0;boardG.rotation.z=(S.px-S.lane)*.3
@@ -764,6 +800,7 @@ function render(dt){
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   {const caught=S.over==='caught';if(caught)S.chZ+=(.9-S.chZ)*Math.min(1,(dt||.016)*4);chaserG.visible=S.chZ<15;
     if(chaserG.visible){chaserG.position.set((S.chX+(S.chX>.3?-.55:.55))*LX*(caught?.6:1)+(caught?S.chX*LX*.4:0),0,S.chZ+(caught?0:.6));const c=chasers.find(c=>c.g.visible)||chasers[0];c.g.visible=true;pose(c,caught?'idle':'run',a*13);c.armR.rotation.x=2.7+Math.sin(a*10)*.2;if(caught)c.armL.rotation.x=1.4}}
+  if(JUDUL){const w=wrap.clientWidth,h=renderer.domElement.clientHeight,tegak=w<=h;chaserG.position.set(1.7,0,-2.6);cam.position.set(Math.sin(a*.3)*.35,1.75,tegak?6.6:4.9);cam.lookAt(0,1.25,-4);cam.setViewOffset(w,h,tegak?0:-w*.2,tegak?h*.1:0,w,h)}
   renderer.render(scene,cam);
   // 2D overlay
   cx.clearRect(0,0,W,H);
@@ -771,7 +808,7 @@ function render(dt){
   if(run||S.t>0)hud();
 }
 
-function exNow(){if(S.end)return S.end;if(S.over)return'panik';if(!run)return'';if(S.chase>0||S.stun>0)return'panik';if(S.joy>0)return'senang';if(S.lives===1||clock()>7.5*3600)return'lelah';return''}
+function exNow(){if(JUDUL)return'panik';if(S.end)return S.end;if(S.over)return'panik';if(!run)return'';if(S.chase>0||S.stun>0)return'panik';if(S.joy>0)return'senang';if(S.lives===1||clock()>7.5*3600)return'lelah';return''}
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
 function box(x,y,w,h,c,r=0){cx.fillStyle=c;rr(x,y,w,h,r);cx.fill()}
 const hv=new T.Vector3();
@@ -948,12 +985,13 @@ const ktlKe=btn=>btn.before($('ktl'));
 /* tombol manual tetap berlaku; lajur kamera menyusul setelah badan berpindah */
 const manual=k=>{if(k==='left'||k==='right')CAM.hold=true;act(k)};
 
+$('mulai').onclick=()=>{snd(660,.1,'triangle');judulTutup();$('go').focus({preventScroll:true})};
 $('go').onclick=()=>denganKamera(start);$('again').onclick=()=>denganKamera(start);
 $('next').onclick=()=>{store.day++;save();buildPlayer();denganKamera(start)};
 $('pause').onclick=()=>setPause(true);$('keluar').onclick=()=>{if(run)setPause(true);keKantorMsg({t:'rpns-batal'})};$('resume').onclick=()=>denganKamera(()=>setPause(false));
 addEventListener('blur',()=>setPause(true));
 const KEYS={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',' ':'up',ArrowDown:'down',s:'down',S:'down'};
-addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(!$('kal').hidden)return;if(paused)$('resume').click();else setPause(true);return}const k=KEYS[e.key];if(k&&run){e.preventDefault();manual(k)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(!$('kal').hidden)return;if(paused)$('resume').click();else setPause(true);return}if(JUDUL&&!e.repeat&&(e.key==='Enter'||e.key===' ')&&!e.target.closest?.('a,button')){e.preventDefault();$('mulai').click();return}const k=KEYS[e.key];if(k&&run){e.preventDefault();manual(k)}});
 let sx=0,sy=0,st=0;
 const tgt=wrap;
 tgt.addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov:not([hidden])'))return;sx=e.clientX;sy=e.clientY;st=1});
@@ -962,11 +1000,11 @@ addEventListener('pointerup',()=>{st=0});addEventListener('pointercancel',()=>{s
 function padBtn(){const on=store.pad!==false;document.documentElement.classList.toggle('nopad',!on);$('padT').textContent='Tombol layar: '+(on?'tampil':'sembunyi (cukup usap)')}
 $('padT').onclick=()=>{store.pad=store.pad===false;save();padBtn()};padBtn();
 document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();manual(b.dataset.k)}));
-if(window.RPNS_TEST)window.RPNS={CAM,camPose,titik,mulai:()=>denganKamera(start),start,update,render,act,finish:r=>finish(r),S:()=>S,store:()=>store,buildPlayer,canvas:renderer.domElement,hud:hc};
+if(window.RPNS_TEST)window.RPNS={judul:()=>JUDUL,CAM,camPose,titik,mulai:()=>denganKamera(start),start,update,render,act,finish:r=>finish(r),S:()=>S,store:()=>store,buildPlayer,canvas:renderer.domElement,hud:hc};
 
-const boot=d=>{if(d&&d.day){store=Object.assign(store,d);buildPlayer()}newGame();showMenu();requestAnimationFrame(loop);
+const boot=d=>{if(d&&d.day){store=Object.assign(store,d);buildPlayer()}newGame();showMenu();if(!OR)judulBuka();requestAnimationFrame(loop);
   (async()=>{try{const em=window.claude&&window.claude.use?await window.claude.use('embed'):null;const inp=em&&em.input?em.input():null;
-    if(em&&inp&&inp.or){EMB=em;OR=orDari({...inp,ke:'',emb:true});document.documentElement.classList.add('emb');size();PF=OR.nm?{nm:OR.nm,g:OR.g,hj:OR.hj}:PF;buildPlayer();newGame();showMenu();keKantorMsg({t:'rpns-siap'})}}catch(e){}})()};
+    if(em&&inp&&inp.or){judulTutup();EMB=em;OR=orDari({...inp,ke:'',emb:true});document.documentElement.classList.add('emb');size();PF=OR.nm?{nm:OR.nm,g:OR.g,hj:OR.hj}:PF;buildPlayer();newGame();showMenu();keKantorMsg({t:'rpns-siap'})}}catch(e){}})()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 }
