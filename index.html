@@ -64,6 +64,12 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
 .uni button[aria-pressed=true]{border-color:var(--blue);background:#2f6fc022}
 .uni i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px #0003}
 .cuaca{font-weight:700;margin:4px 0}
+#kamBox{position:absolute;left:10px;bottom:10px;width:clamp(120px,20%,200px);border-radius:12px;overflow:hidden;border:3px solid #fff;pointer-events:none;background:#0b1d3a}
+#kamBox[hidden]{display:none}#kamBox.besar{position:static;width:min(100%,320px);margin:8px auto}
+#wrap #kamBox canvas{display:block;width:100%;height:auto}
+@media(pointer:coarse){#kamBox:not(.besar){bottom:80px}}
+#ktl{margin:8px 0}#ktl .keys{margin:4px 0}#ktl label{display:block;font-size:14px}#ktl input{width:min(100%,240px);accent-color:var(--blue);vertical-align:middle}
+#kalTrk{height:10px;border-radius:5px;background:#0002;overflow:hidden;margin:8px 0}#kalBar{height:100%;width:0;background:#1f9d55}
 </style>
 </head>
 <body>
@@ -95,6 +101,8 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
       <div class="uni" id="uni"></div>
       <p style="margin:6px 0 0">Kendaraan bonus di jalur rel:</p>
       <div class="uni" id="rideSel"></div>
+      <div id="ktl" hidden><p style="margin:6px 0 0">Kontrol:</p><div class="uni" id="ktlSel"></div>
+        <div id="kamOpt" hidden><div class="uni" id="kamPos"></div><p class="keys" id="kamKet"></p><label>Kepekaan lompat <input type="range" id="kamPeka" min="0.5" max="2" step="0.1"></label><p class="keys">Gambar kamera hanya diolah di browser ini, tidak direkam atau dikirim.</p></div></div>
       <button id="go">Berangkat!</button><br><button class="alt" id="padT"></button>
       <p class="note" id="bestTxt">Menyiapkan dunia 3D…</p>
     </div>
@@ -115,6 +123,8 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
     </div>
   </div>
   <div class="ov" id="pz" hidden><div class="card"><h2>Istirahat dulu</h2><p>Jam berhenti. Untung bukan jam kantor.</p><button id="resume">Lanjut lari</button></div></div>
+  <div class="ov" id="kal" hidden><div class="card"><h2>Siapkan kamera</h2><div id="kalSlot"></div><p id="kalTxt" role="status"></p><div id="kalTrk"><div id="kalBar"></div></div><button id="kalUlang" hidden>Coba lagi</button><button class="alt" id="kalKb">Pakai kontrol biasa</button><button class="alt" id="kalBatal">Kembali</button></div></div>
+  <div id="kamBox" hidden><canvas id="kamCv" width="240" height="180"></canvas></div>
 </div>
 <p class="note">Game fiksi dan satir. Semua tokoh, instansi, dan stasiun rekaan. Jangan ditiru: berjalan di jalur rel KRL berbahaya dan dilarang.</p>
 </main>
@@ -128,12 +138,13 @@ const T=THREE,wrap=$('wrap'),hc=$('hud'),cx=hc.getContext('2d');
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:!!window.RPNS_TEST});
 /* HP / layar sentuh: kontrol lebih memaafkan dan grafis lebih ringan */
 const TOUCH=matchMedia('(pointer:coarse)').matches,LITE=TOUCH;
+let KAM=false;const EASY=()=>TOUCH||KAM; /* KAM: kontrol kamera aktif; EASY: aturan lebih longgar */
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=LITE?T.PCFShadowMap:T.PCFSoftShadowMap;
 wrap.insertBefore(renderer.domElement,hc);
 const scene=new T.Scene();
 const cam=new T.PerspectiveCamera(60,1,.1,500);
 let W=0,H=0,DPR=1;
-function size(){DPR=Math.min(LITE?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)||innerHeight<=520?Math.max(200,innerHeight-2*wrap.offsetTop-(wrap.offsetHeight-wrap.clientHeight)):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
+function size(){DPR=Math.min(LITE||KAM?1.25:2,devicePixelRatio||1);const w=wrap.clientWidth;const h=document.documentElement.classList.contains('emb')||(TOUCH&&innerHeight>innerWidth)||innerHeight<=520?Math.max(200,innerHeight-2*wrap.offsetTop-(wrap.offsetHeight-wrap.clientHeight)):Math.round(Math.min(innerHeight*0.78,w<600?w*1.25:w*0.6));
   renderer.setPixelRatio(DPR);renderer.setSize(w,h,false);renderer.domElement.style.height=h+'px';
   hc.width=w*DPR;hc.height=h*DPR;hc.style.width=w+'px';hc.style.height=h+'px';W=w;H=h;cx.setTransform(DPR,0,0,DPR,0,0);
   cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -572,7 +583,7 @@ function newGame(){
   clearWorld();
   const d=dayNow();
   const k=difK(d);
-  S={k,joy:0,bufU:0,end:'',kopiN:0,ojolN:0,day:d,L:Math.round(2300+k*1200),d:0,t:0,pen:0,base:15*(1+.5*k)*(TOUCH?.9:1),v:0,lane:0,px:0,jy:0,vy:0,air:false,slide:0,
+  S={k,joy:0,bufU:0,end:'',kopiN:0,ojolN:0,day:d,L:Math.round(2300+k*1200),d:0,t:0,pen:0,base:15*(1+.5*k)*(KAM?.8:TOUCH?.9:1),v:0,lane:0,px:0,jy:0,vy:0,air:false,slide:0,
      coins:0,hits:0,inv:0,shield:false,kopi:0,ojol:0,stun:0,objs:[],props:[],pops:[],nextSpawn:30,nextProp:0,anim:0,gate:false,done:false,shake:0,dust:0,peds:[],nextPed:10,board:0,gy:0,lives:3,chase:0,chZ:16,chX:0,over:null,pv:0,slip:0,stepI:0,wx:weatherFor(d)};
   for(let z=-4;z<100;z+=6)addProp(z);for(let z=8;z<90;z+=rnd(10,22))addPed(z);
   curSky=-1;rain.visible=WET()>0;
@@ -655,7 +666,7 @@ function update(dt){
   S.v+=(target-S.v)*Math.min(1,dt*3);
   const dz=S.v*dt;S.d+=dz;
   const wet=WET();
-  if(wet>0&&S.ojol<=0){const ww=wet*(TOUCH?.4:1);S.pv+=((S.lane-S.px)*70-S.pv*(13-6*ww))*dt;S.px+=S.pv*dt;if(S.slip>0)S.px+=Math.sin(S.anim*13)*.9*(TOUCH?.4:1)*dt}
+  if(wet>0&&S.ojol<=0){const ww=wet*(EASY()?.4:1);S.pv+=((S.lane-S.px)*70-S.pv*(13-6*ww))*dt;S.px+=S.pv*dt;if(S.slip>0)S.px+=Math.sin(S.anim*13)*.9*(EASY()?.4:1)*dt}
   else{S.px+=(S.lane-S.px)*Math.min(1,dt*14);S.pv=0}
   const x=S.px*LX;
   if(S.chase>0){S.chase-=dt;if(S.chase<=0){S.chase=0;pop('Petugas menyerah, aman!','#7cf29a')}}
@@ -669,7 +680,7 @@ function update(dt){
   S.dust-=dt;if(S.dust<=0){S.dust=S.ojol>0?.05:.11;
     if(S.ojol>0)burst(x,.45,1.1,'#bbbbbb',1,.5,.14,.5,.3);
     else if(!S.air)burst(x+rnd(-.15,.15),.05,.15,S.slide>0?'#e8dcc0':'#d8cbb0',S.slide>0?3:1,.6,.11,.45,.5)}
-  S.nextSpawn-=dz;if(S.nextSpawn<=0){const extra=spawn()||0;S.nextSpawn=rnd(13,19)-S.k*2.5-prog*3+(TOUCH?1.5:0)+extra}
+  S.nextSpawn-=dz;if(S.nextSpawn<=0){const extra=spawn()||0;S.nextSpawn=rnd(13,19)-S.k*2.5-prog*3+(KAM?3:TOUCH?1.5:0)+extra}
   S.nextProp-=dz;if(S.nextProp<=0){addProp(100);S.nextProp=rnd(5,8)}
   const pl_=Math.round(S.px);
   for(const o of S.objs){
@@ -688,8 +699,8 @@ function update(dt){
     if(o.t==='papan'){o.gone=true;S.board=10;S.joy=1.4;pop(store.ride==='skuter'?'Skuter listrik! Ngebut & lompat tinggi':'Skateboard! Lompat ke atap KRL','#ffb36b');snd(500,.3,'square',.05,500);burst(ox,.8,-o.z,['#ff9a4a','#fff'],16,3,.09,.6);continue}
     if(o.t==='ojol'){o.gone=true;S.ojolN++;S.board=0;S.ojol=6;S.joy=1.4;S.air=false;S.jy=0;S.slide=0;pop('Naik ojol! Ngebut 6 detik','#7cf29a');snd(300,.4,'sawtooth',.05,400);burst(ox,.8,-o.z,['#7cf29a','#fff'],16,3,.09,.6);continue}
     const k=KIND[o.t];
-    if(Math.abs(o.z)>(TOUCH?.45:.6))continue;
-    if(k==='jump'&&S.jy>(TOUCH?.22:.35))continue;
+    if(Math.abs(o.z)>(EASY()?.45:.6))continue;
+    if(k==='jump'&&S.jy>(EASY()?.22:.35))continue;
     if(k==='slide'&&S.slide>0)continue;
     o.gone=true;hit(o);
   }
@@ -821,9 +832,9 @@ function finish(reason){
     if(OR.emb){window.parent.postMessage(msg,'*');$('keKantor').textContent='Menuju kantor...';$('keKantor').disabled=true;return}
     const tj=OR.ke||'';if(/^https:\/\/[a-z0-9.-]+(\/[^#\s]*)?$/i.test(tj))location.href=tj+'#pagi='+kode.replace('-','')+'&li='+OR.li;else{$('keKantor').textContent='Kembali ke tab Office Rush, lalu masukkan kodenya';$('keKantor').disabled=true}};
   $('next').hidden=!!OR;
-  S.end=reason==='caught'?'panik':reason?'lelah':late<=0?'senang':'lelah';setTimeout(()=>{$('res').hidden=false},1700);snd(late<=0?660:200,.4,'triangle',.07,late<=0?330:-80);
+  S.end=reason==='caught'?'panik':reason?'lelah':late<=0?'senang':'lelah';setTimeout(()=>{$('kamBox').hidden=true;ktlKe($('next'));$('res').hidden=false},1700);snd(late<=0?660:200,.4,'triangle',.07,late<=0?330:-80);
 }
-function start(){newGame();run=true;paused=false;musStart();rainSound(WET());['menu','res','pz'].forEach(i=>$(i).hidden=true);$('pause').hidden=false;snd(520,.1);setTimeout(()=>snd(780,.15),110)}
+function start(){newGame();run=true;paused=false;musStart();rainSound(WET());['menu','res','pz'].forEach(i=>$(i).hidden=true);$('pause').hidden=false;$('kamBox').hidden=!(KAM&&CAM.vid);snd(520,.1);setTimeout(()=>snd(780,.15),110)}
 function renderUni(){$('uni').innerHTML=[KANT_OPT,...UNIS].map(u=>`<button data-u="${u.id}" aria-pressed="${u.id===store.uni}"><i style="background:${u.tex?'radial-gradient(circle at 40% 40%,#d99a2b 0 25%,#1f3c94 30%)':u.sw}"></i>${u.name}</button>`).join('')}
 $('uni').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;store.uni=b.dataset.u;save();buildPlayer();renderUni();snd(660,.06,'triangle')});
 const RIDES=[{id:'skate',name:'Skateboard',sw:'#e8572a'},{id:'skuter',name:'Skuter listrik',sw:'#2b2f36'}];
@@ -831,26 +842,127 @@ function renderRide(){$('rideSel').innerHTML=RIDES.map(r=>`<button data-r="${r.i
 $('rideSel').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;store.ride=b.dataset.r;save();renderRide();snd(660,.06,'triangle')});
 function musBtn(){$('mus').setAttribute('aria-pressed',String(!!store.music));$('mus').title=store.music?'Matikan musik':'Nyalakan musik'}
 $('mus').onclick=()=>{store.music=!store.music;save();musBtn();if(store.music&&run&&!paused)musStart();else musStop()};
-function showMenu(){renderUni();renderRide();musBtn();const dn=dayNow();$('cuaca').textContent='Cuaca hari '+DAYS[(dn-1)%5]+': '+WX[S.wx].name;$('bestTxt').textContent=(store.best?'Skor terbaik: '+store.best+' · ':'')+(OR?'Hari ke-'+dn+' Office Rush':'Hari ke-'+dn)+' ('+DAYS[(dn-1)%5]+')';
+function showMenu(){KAM=!!store.kam&&CAM.bisa;size();renderKtl();renderUni();renderRide();musBtn();const dn=dayNow();$('cuaca').textContent='Cuaca hari '+DAYS[(dn-1)%5]+': '+WX[S.wx].name;$('bestTxt').textContent=(store.best?'Skor terbaik: '+store.best+' · ':'')+(OR?'Hari ke-'+dn+' Office Rush':'Hari ke-'+dn)+' ('+DAYS[(dn-1)%5]+')';
   const oi=$('orInfo');if(OR||PF){oi.hidden=false;oi.textContent=(PF&&PF.nm?'Halo, '+PF.nm+'! ':'')+(OR?'Pagi sebelum kerja di Office Rush. Seragam sudah disesuaikan dengan hari '+DAYS[(dn-1)%5]+'.':'')}
   if(OR){$('uni').style.display='none';$('uni').previousElementSibling.style.display='none'}}
-function setPause(p){if(!run)return;paused=p;$('pz').hidden=!p;if(p){musStop();rainSound(0)}else{musStart();rainSound(WET())}}
+function setPause(p){if(!run)return;paused=p;$('pz').hidden=!p;$('kamBox').hidden=p||!(KAM&&CAM.vid);if(p){ktlKe($('resume'));musStop();rainSound(0)}else{musStart();rainSound(WET())}}
 
-$('go').onclick=start;$('again').onclick=start;
-$('next').onclick=()=>{store.day++;save();buildPlayer();start()};
-$('pause').onclick=()=>setPause(true);$('keluar').onclick=()=>{if(run)setPause(true);keKantorMsg({t:'rpns-batal'})};$('resume').onclick=()=>setPause(false);
+// ================= kontrol kamera (beta) =================
+/* Pose tubuh dibaca di browser; gambar kamera tidak disimpan dan tidak dikirim. Versi MediaPipe sengaja dikunci
+   di 0.10.21: versi 1.x mengirim metrik pemakaian ke Google. Semua jarak memakai satuan "lebar bahu" pemain. */
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const POSISI={duduk:{name:'Duduk',masuk:.38,keluar:.2,naik:.13,turun:.27,redam:450},berdiri:{name:'Berdiri',masuk:.6,keluar:.35,naik:.24,turun:.5,redam:750}};
+const CAM={bisa:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!(document.featurePolicy&&document.featurePolicy.allowsFeature&&!document.featurePolicy.allowsFeature('camera')),
+  vid:null,det:null,base:null,kal:null,lane:0,hold:false,rec:[],armed:true,duck:false,tJump:-1e4,tSeen:0,tWarn:0,tDet:0,cost:15,vt:-1,p:null,tok:0,mentok:false};
+const pos=()=>POSISI[store.kamPos]||POSISI.duduk,peka=()=>Math.max(.5,Math.min(2,+store.kamPeka||1)),thrUp=()=>pos().naik/peka();
+/* ambil titik tubuh: x sudah dicerminkan; y memakai satuan lebar gambar */
+function titik(lm,asp){if(!lm)return null;const n=lm[0],a=lm[11],b=lm[12];if([n,a,b].some(q=>!q||(q.visibility??1)<.5))return null;
+  const sw=Math.hypot(a.x-b.x,(a.y-b.y)*asp);if(sw<.04)return null;
+  return{x:1-(a.x+b.x)/2,y:(n.y+(a.y+b.y)/2)/2*asp,ny:n.y,sw}}
+function camPose(p,t){
+  CAM.p=p;if(p)CAM.tSeen=t;
+  if(CAM.kal)return camKal(p,t);
+  if(!run||paused||!CAM.base)return;
+  if(!p){if(t-CAM.tSeen>800&&t-CAM.tWarn>3000){CAM.tWarn=t;pop('Badan tidak terlihat kamera','#ffb36b')}return}
+  const B=CAM.base,P=pos(),dx=(p.x-B.x)/B.sw,up=(B.y-p.y)/B.sw,tu=thrUp();CAM.dx=dx;CAM.up=up;
+  /* lajur, dengan batas masuk dan keluar yang berbeda supaya tidak bolak-balik */
+  let l=CAM.lane;if(l===0)l=dx>P.masuk?1:dx<-P.masuk?-1:0;else if(l*dx<-P.masuk)l=-l;else if(l*dx<P.keluar)l=0;
+  if(l!==CAM.lane){CAM.lane=l;CAM.hold=false;CAM.mentok=false}
+  if(!CAM.hold&&S.lane!==CAM.lane){const ar=CAM.lane>S.lane?1:-1;
+    /* lajur sebelah tertutup KRL: beri tahu sekali, lalu tunggu sampai kosong */
+    if(groundAt(S.lane+ar)<=S.jy+.7)act(ar>0?'right':'left');else if(!CAM.mentok){CAM.mentok=true;act(ar>0?'right':'left')}}
+  /* lompat: harus naik cepat, bukan bergeser perlahan */
+  CAM.rec.push([t,up]);while(CAM.rec.length&&t-CAM.rec[0][0]>350)CAM.rec.shift();
+  const low=Math.min(...CAM.rec.map(r=>r[1]));
+  if(CAM.armed&&up>tu&&up-low>tu*.6){CAM.armed=false;CAM.duck=false;CAM.tJump=t;act('up')}
+  else if(!CAM.armed&&up<tu*.5)CAM.armed=true;
+  /* meluncur: tekukan lutut sesaat setelah mendarat diabaikan */
+  const td=P.turun/Math.sqrt(peka());
+  if(!CAM.duck&&up<-td&&t-CAM.tJump>P.redam){CAM.duck=true;act('down')}
+  else if(CAM.duck){if(up>-td*.6)CAM.duck=false;else if(!S.air&&S.ojol<=0)S.slide=Math.max(S.slide,.2)}
+  /* postur bergeser pelan: titik nol ikut menyesuaikan, hanya saat di tengah */
+  const dt=Math.min(.2,(t-(CAM.tp||t))/1000);CAM.tp=t;if(CAM.lane===0&&Math.abs(up)<tu*.6)B.y+=(p.y-B.y)*Math.min(1,dt/3);
+}
+function camKal(p,t){
+  const K=CAM.kal,say=(s,f)=>{$('kalTxt').textContent=s;$('kalBar').style.width=Math.round(f*100)+'%'};
+  if(!p){K.r=[];return say('Badan belum terlihat. Pastikan kepala dan kedua bahu masuk gambar.',0)}
+  const st=pos()===POSISI.berdiri,no=p.sw>(st?.3:.5)?'Terlalu dekat, mundur sedikit.':p.x<.3?'Geser badan sedikit ke kanan.':p.x>.7?'Geser badan sedikit ke kiri.':p.ny<(st?.15:.08)?'Kepala terlalu dekat tepi atas. Mundur atau miringkan layar.':'';
+  if(no){K.r=[];return say(no,0)}
+  K.r.push({...p,t});const f=k=>K.r.map(q=>q[k]),sp=k=>Math.max(...f(k))-Math.min(...f(k));
+  while(K.r.length>1&&(sp('x')>p.sw*.15||sp('y')>p.sw*.1))K.r.shift();
+  const el=(t-K.r[0].t)/1500;say(st?'Berdiri tegak di tengah, diam sebentar…':'Duduk santai di tengah, diam sebentar…',Math.min(1,el));
+  if(el>=1&&K.r.length>=6){const md=k=>f(k).sort((a,b)=>a-b)[K.r.length>>1];
+    CAM.base={x:md('x'),y:md('y'),sw:md('sw')};Object.assign(CAM,{lane:0,hold:false,rec:[],armed:true,duck:false,tJump:-1e4,tp:t,dx:0,up:0,mentok:false});K.ok(true)}
+}
+/* pratinjau: garis lajur, garis lompat, dan titik badan */
+function camDraw(){const c=$('kamCv'),g=c.getContext('2d'),w=c.width,h=c.height,v=CAM.vid;g.save();g.translate(w,0);g.scale(-1,1);g.drawImage(v,0,0,w,h);g.restore();
+  const B=CAM.base,P=pos(),p=CAM.p;
+  if(B&&!CAM.kal){const zx=q=>(B.x+q*B.sw)*w,yy=q=>(B.y-q*B.sw)*w;
+    g.fillStyle='#2f6fc066';const a=zx(-P.masuk),b=zx(P.masuk);if(CAM.lane<0)g.fillRect(0,0,a,h);else if(CAM.lane>0)g.fillRect(b,0,w-b,h);else g.fillRect(a,0,b-a,h);
+    g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();for(const q of[a,b]){g.moveTo(q,0);g.lineTo(q,h)}g.stroke();
+    g.strokeStyle=CAM.armed?'#7cf29a':'#ffd84d';g.beginPath();g.moveTo(0,yy(thrUp()));g.lineTo(w,yy(thrUp()));g.stroke();
+    g.strokeStyle=CAM.duck?'#ffd84d':'#ff8a7a';g.beginPath();const d=yy(-P.turun/Math.sqrt(peka()));g.moveTo(0,d);g.lineTo(w,d);g.stroke()}
+  if(p){g.fillStyle='#f2b400';g.strokeStyle='#0b1d3a';g.lineWidth=2;g.beginPath();g.arc(p.x*w,p.y*w,7,0,7);g.fill();g.stroke()}
+  else{g.fillStyle='#d63a2acc';g.fillRect(0,h-22,w,22);g.fillStyle='#fff';g.font='700 13px "Baloo 2",sans-serif';g.textAlign='center';g.fillText('Badan tidak terlihat',w/2,h-7)}}
+function camLoop(){
+  if(!CAM.vid)return;requestAnimationFrame(camLoop);
+  const v=CAM.vid,t=performance.now();if(!CAM.det||!(CAM.kal||run&&!paused)||v.readyState<2||v.currentTime===CAM.vt||t-CAM.tDet<Math.max(30,CAM.cost*1.6))return;
+  CAM.vt=v.currentTime;CAM.tDet=t;let r;try{r=CAM.det.detectForVideo(v,t)}catch(e){console.warn(e);return}
+  CAM.cost+=(Math.min(50,performance.now()-t)-CAM.cost)*.1; /* dibatasi: deteksi pertama sangat lambat karena pemanasan model */
+  camPose(titik(r.landmarks[0],v.videoHeight/v.videoWidth),t);if(CAM.vid)camDraw();
+}
+function camStop(){CAM.tok++;if(CAM.vid){CAM.vid.srcObject.getTracks().forEach(q=>q.stop());CAM.vid=null}CAM.base=null;$('kamBox').hidden=true}
+async function camOpen(tok){
+  const st=s=>{if(tok===CAM.tok)$('kalTxt').textContent=s};
+  if(!CAM.vid){st('Izinkan browser memakai kamera…');
+    const sm=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+    if(tok!==CAM.tok){sm.getTracks().forEach(q=>q.stop());return false}
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=sm;CAM.vid=v;sm.getVideoTracks()[0].onended=()=>{if(CAM.vid===v){camStop();setPause(true)}};
+    await v.play();if(tok!==CAM.tok)return false;$('kamCv').height=Math.round(240*v.videoHeight/v.videoWidth);camLoop()}
+  if(!CAM.det){st('Mengunduh pembaca gerak (sekitar 10 MB, hanya pertama kali)…');
+    const M=await import(MP+'/vision_bundle.mjs'),fs=await M.FilesetResolver.forVisionTasks(MP+'/wasm'),mk=d=>M.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});
+    let det;try{det=await mk('GPU')}catch(e){det=await mk('CPU')}if(CAM.det)det.close();else CAM.det=det}
+  return tok===CAM.tok}
+const camErr=e=>({NotAllowedError:'Izin kamera ditolak. Klik ikon kamera di bilah alamat browser, izinkan, lalu coba lagi.',NotFoundError:'Kamera tidak ditemukan.',NotReadableError:'Kamera sedang dipakai aplikasi lain (Zoom, Teams, dan sejenisnya). Tutup dulu, lalu coba lagi.'}[e&&e.name]||'Mode kamera gagal dimuat. Periksa koneksi internet, lalu coba lagi.');
+/* buka kamera + kalibrasi, lalu jalankan fn */
+async function denganKamera(fn){
+  if(!KAM)return fn();if(CAM.kal)return;const tok=++CAM.tok;
+  const tutup=()=>{CAM.kal=null;$('kal').hidden=true;$('kamBox').classList.remove('besar');wrap.appendChild($('kamBox'))};
+  $('kal').hidden=false;$('kalUlang').hidden=true;$('kalBar').style.width='0';$('kalSlot').appendChild($('kamBox'));$('kamBox').classList.add('besar');$('kamBox').hidden=!CAM.vid;
+  let done;const wait=new Promise(r=>done=r);
+  $('kalBatal').onclick=()=>{tutup();camStop();done(false)};
+  $('kalKb').onclick=()=>{setKam(false);tutup();done(false);fn()};
+  $('kalUlang').onclick=()=>{tutup();done(false);denganKamera(fn)};
+  try{if(!await camOpen(tok))return;$('kamBox').hidden=false;CAM.kal={r:[],ok:done};
+    if(await wait){tutup();fn()}}
+  catch(e){console.warn(e);if(tok!==CAM.tok)return;camStop();$('kalTxt').textContent=camErr(e);$('kalUlang').hidden=false}}
+function setKam(v){store.kam=v;KAM=v&&CAM.bisa;save();if(!KAM)camStop();size();renderKtl()}
+function renderKtl(){$('ktl').hidden=!CAM.bisa;const b=(k,v,on,t)=>`<button data-${k}="${v}" aria-pressed="${on}">${t}</button>`;
+  $('ktlSel').innerHTML=b('kam','0',!KAM,TOUCH?'Layar sentuh':'Keyboard')+b('kam','1',KAM,'Kamera (beta)');
+  $('kamOpt').hidden=!KAM;$('kamPos').innerHTML=Object.keys(POSISI).map(k=>b('pos',k,POSISI[k]===pos(),POSISI[k].name)).join('');$('kamPeka').value=peka();
+  $('kamKet').textContent=pos()===POSISI.berdiri?'Mundur 1,5–2 meter. Melangkah ke kiri atau kanan, loncat sungguhan, jongkok untuk meluncur.':'Condongkan badan ke kiri atau kanan, tegakkan badan dengan cepat untuk lompat, merunduk untuk meluncur.'}
+$('ktl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.kam)setKam(b.dataset.kam==='1');else{store.kamPos=b.dataset.pos;save();renderKtl()}snd(660,.06,'triangle')});
+$('kamPeka').addEventListener('input',e=>{store.kamPeka=+e.target.value;save()});
+/* panel kontrol ikut pindah ke kartu yang sedang tampil */
+const ktlKe=btn=>btn.before($('ktl'));
+/* tombol manual tetap berlaku; lajur kamera menyusul setelah badan berpindah */
+const manual=k=>{if(k==='left'||k==='right')CAM.hold=true;act(k)};
+
+$('go').onclick=()=>denganKamera(start);$('again').onclick=()=>denganKamera(start);
+$('next').onclick=()=>{store.day++;save();buildPlayer();denganKamera(start)};
+$('pause').onclick=()=>setPause(true);$('keluar').onclick=()=>{if(run)setPause(true);keKantorMsg({t:'rpns-batal'})};$('resume').onclick=()=>denganKamera(()=>setPause(false));
 addEventListener('blur',()=>setPause(true));
 const KEYS={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up',' ':'up',ArrowDown:'down',s:'down',S:'down'};
-addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){setPause(!paused);return}const k=KEYS[e.key];if(k&&run){e.preventDefault();act(k)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if(!$('kal').hidden)return;if(paused)$('resume').click();else setPause(true);return}const k=KEYS[e.key];if(k&&run){e.preventDefault();manual(k)}});
 let sx=0,sy=0,st=0;
 const tgt=wrap;
 tgt.addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov:not([hidden])'))return;sx=e.clientX;sy=e.clientY;st=1});
-tgt.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>(TOUCH?22:28)){act(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));st=0}});
+tgt.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>(TOUCH?22:28)){manual(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));st=0}});
 addEventListener('pointerup',()=>{st=0});addEventListener('pointercancel',()=>{st=0});
 function padBtn(){const on=store.pad!==false;document.documentElement.classList.toggle('nopad',!on);$('padT').textContent='Tombol layar: '+(on?'tampil':'sembunyi (cukup usap)')}
 $('padT').onclick=()=>{store.pad=store.pad===false;save();padBtn()};padBtn();
-document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.k)}));
-if(window.RPNS_TEST)window.RPNS={start,update,render,act,finish:r=>finish(r),S:()=>S,store:()=>store,buildPlayer,canvas:renderer.domElement,hud:hc};
+document.querySelectorAll('#pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();manual(b.dataset.k)}));
+if(window.RPNS_TEST)window.RPNS={CAM,camPose,titik,mulai:()=>denganKamera(start),start,update,render,act,finish:r=>finish(r),S:()=>S,store:()=>store,buildPlayer,canvas:renderer.domElement,hud:hc};
 
 const boot=d=>{if(d&&d.day){store=Object.assign(store,d);buildPlayer()}newGame();showMenu();requestAnimationFrame(loop);
   (async()=>{try{const em=window.claude&&window.claude.use?await window.claude.use('embed'):null;const inp=em&&em.input?em.input():null;
