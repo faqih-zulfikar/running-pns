@@ -180,18 +180,46 @@ button:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
       <div class="uni" id="pfSel"></div></div>
     <h3>Suara</h3><div class="uni"><button id="aMus">Musik</button><button id="aSfx">Efek suara</button></div>
     <button class="alt" id="padT"></button>
+    <h3>Statistik</h3><div class="uni"><button id="aAn"></button></div>
+    <p>Yang dikirim: kode perangkat acak, kapan bermain, hasil lari, jenis perangkat, dan pesan galat. Nama dan gambar kamera tidak dikirim.</p>
     <div class="aksi"><button id="aturOk">Selesai</button></div></div></div>
   <div id="kamBox" hidden><canvas id="kamCv" width="240" height="180"></canvas></div>
 </div>
 <p class="note">Game fiksi dan satir. Tokoh dan kejadiannya rekaan. Tempat di Jakarta digambar bebas, letak dan jaraknya tidak sesuai aslinya. Jangan ditiru: berjalan di jalur rel KRL berbahaya dan dilarang.</p>
 </main>
+<script>/* ========== Statistik pemakaian anonim, dibaca di Dasbor Game ==========
+   Dicatat: ID perangkat acak, jenis kejadian, hasil lari, jenis perangkat, dan pesan galat program.
+   Tidak dicatat: nama, penampilan, gambar kamera. Bisa dimatikan di Pengaturan; pilihan "Mati" di Office Rush ikut dihormati.
+   Dipasang sebelum mesin 3D supaya galat saat memuat ikut tercatat. Tidak berjalan di laptop pengembang dan di dalam Claude. */
+window.LACAK=(()=>{
+  const G='rp',URL_='https://tgykhqvymgabzwfpfhsi.supabase.co/rest/v1/rpc/or_rekam',KEY='sb_publishable_nD-dFjO47XaCkl6EMNEk2w_kqO2wT2K';
+  const acak=()=>(Math.random().toString(36).slice(2,8)+Date.now().toString(36)).slice(0,16),sid=acak(),simpan=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},baca=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  let q=[],did='',pilih=null,nGalat=0;const sudah=new Set();
+  /* di dalam situs lain (mis. Office Rush di Blogspot) pilihan pemain di sana tidak terbaca, jadi tidak dicatat */
+  let asing=false;if(window.parent!==window)try{void window.parent.location.href}catch(e){asing=true}
+  const mati=asing||!/^https?:$/.test(location.protocol)||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!window.LACAK_UJI||!!window.claude||/claude/.test(location.hostname);
+  const boleh=()=>{const v=pilih??baca(G+'.an');if(v!=null)return v!=='0';try{return JSON.parse(baca('officeRush.v1')||'{}').an!==false}catch(e){return true}};
+  const id=()=>{if(did)return did;const d=baca(G+'.did');if(/^[a-z0-9]{6,24}$/.test(d||''))return did=d;did=acak();simpan(G+'.did',did);return did};
+  const plat=()=>/[#&](or|dari=or)(&|=|$)/.test(location.hash)?'officerush':matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches&&!document.fullscreenElement?'pwa':'web';
+  const plat0=plat(),alat=matchMedia('(pointer:coarse)').matches?(Math.min(screen.width,screen.height)>=600?'tablet':'hp'):'laptop';
+  function catat(ev,data){if(mati||!boleh())return;q.push({g:G,did:id(),sid,ev,plat:plat0,alat,data:data||null,t:Date.now()});if(q.length>=20)kirim()}
+  function kirim(){if(!boleh())q=[];while(q.length){const p=q.splice(0,40).map(({t,...e})=>({...e,dt:Math.max(0,Math.round((Date.now()-t)/1000))}));
+    try{fetch(URL_,{method:'POST',keepalive:true,headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p})}).catch(()=>{})}catch(e){}}}
+  /* bagian alamat setelah ? atau # dibuang karena bisa memuat nama pemain; paling banyak 5 galat berbeda per kunjungan */
+  function galat(p,b){p=String(p||'?').replace(/[?#]\S*/g,'').slice(0,160);if(nGalat>=5||sudah.has(p+b))return;sudah.add(p+b);nGalat++;catat('galat',{p,b:String(b||'').slice(0,60)})}
+  addEventListener('error',e=>{if(e.message)galat(e.message,(e.filename||'').split(/[?#]/)[0].split('/').pop()+':'+(e.lineno||0))});
+  addEventListener('unhandledrejection',e=>{const r=e.reason;galat(r&&r.name?r.name+': '+r.message:r,'janji')});
+  addEventListener('pagehide',kirim);document.addEventListener('visibilitychange',()=>{if(document.hidden)kirim()});
+  setInterval(kirim,15000);setInterval(()=>{if(!document.hidden)catat('detak')},60000);
+  catat('buka',{w:innerWidth,h:innerHeight});
+  return{catat,kirim,galat,boleh,atur(v){pilih=v?'1':'0';simpan(G+'.an',pilih);if(!v)q=[]}}})();</script>
 <script>/* layar judul tampil selagi mesin 3D diunduh; dari Office Rush langsung ke menu */
 if(/[#&]or(&|=|$)/.test(location.hash))document.getElementById('judul').hidden=true;else document.documentElement.classList.add('awal','muat',innerWidth<600&&innerHeight>innerWidth?'tegak':'datar')</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-if(!window.THREE){$('bestTxt').textContent='Mesin 3D gagal dimuat. Periksa koneksi lalu muat ulang halaman.';$('go').disabled=true;$('mulai').textContent='Gagal memuat, coba lagi';$('mulai').disabled=false;$('mulai').onclick=()=>location.reload()}
+if(!window.THREE){LACAK.galat('Mesin 3D gagal dimuat','three');$('bestTxt').textContent='Mesin 3D gagal dimuat. Periksa koneksi lalu muat ulang halaman.';$('go').disabled=true;$('mulai').textContent='Gagal memuat, coba lagi';$('mulai').disabled=false;$('mulai').onclick=()=>location.reload()}
 else{
 const T=THREE,wrap=$('wrap'),hc=$('hud'),cx=hc.getContext('2d');
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:!!window.RPNS_TEST});
@@ -1098,6 +1126,7 @@ function finish(reason){
   $('rTitle').textContent=reason==='caught'?'Tertangkap petugas!':reason?'Nyawa habis':late<=0?'Clock in tepat waktu!':'Terlambat, tunjangan dipotong';
   $('rSub').textContent=reason==='caught'?'Dinasihati dulu di pos. Presensi baru bisa dilakukan setelah lewat pukul 07.30, jadi tunjangan ikut dipotong.':reason?'Terlalu sering tersandung. Sampai kantor sudah lewat pukul 07.30, jadi tunjangan ikut dipotong.':late<=0?(stars===3?'Wajah cocok, tunjangan utuh, masih sempat apel dan salaman dengan Kabag.':'Wajah cocok pada menit terakhir. Tunjangan utuh, apel masih keburu.'):'Wajahnya cocok, jamnya tidak. Mesin presensi tidak menerima alasan macet.';
   $('rTime').textContent=fmt(c);$('rCoin').textContent=S.coins;$('rHit').textContent=S.hits+'x';$('rScore').textContent=score;
+  catatLari('selesai',{a:reason||'tiba',st:stars,sk:score,kena:S.hits});
   if(score>store.best)store.best=score;save();
   /* kode pagi untuk Office Rush */
   const rr0={w:(dayNow()-1)%5,st:stars,m:Math.max(0,Math.min(127,Math.round((c-27000)/60)+64)),kopi:S.kopiN,ojol:S.ojolN,koin:S.coins},kode=kodeBuat(rr0);
@@ -1117,7 +1146,9 @@ function finish(reason){
   if(!reason){Object.assign(S,{pres:.001,ojol:0,board:0,air:false,jy:0,gy:0,inv:0,chase:0,chZ:18,shield:false,slide:0,stun:0,joy:0})}
   setTimeout(S.tampil,reason?1700:PRES.tutup*1000);if(reason)snd(late<=0?660:200,.4,'triangle',.07,late<=0?330:-80);
 }
-function start(){newGame();run=true;paused=false;musStart();rainSound(WET());['menu','res','pz'].forEach(i=>$(i).hidden=true);$('pause').hidden=false;$('kamBox').hidden=!(KAM&&CAM.vid);snd(520,.1);setTimeout(()=>snd(780,.15),110)}
+let lari=0;/* waktu mulai lari yang belum tercatat selesai */
+function catatLari(ev,d){if(ev==='mulai')lari=Date.now();else if(!lari)return;else{d={...d,dur:Math.round((Date.now()-lari)/1000)};lari=0}LACAK.catat(ev,{h:dayNow(),...d});if(ev!=='mulai')LACAK.kirim()}
+function start(){newGame();catatLari('mulai',{c:KAM?'kamera':TOUCH?'sentuh':'keyboard'});run=true;paused=false;musStart();rainSound(WET());['menu','res','pz'].forEach(i=>$(i).hidden=true);$('pause').hidden=false;$('kamBox').hidden=!(KAM&&CAM.vid);snd(520,.1);setTimeout(()=>snd(780,.15),110)}
 function renderUni(){$('uni').innerHTML=[KANT_OPT,...UNIS].map(u=>`<button data-u="${u.id}" aria-pressed="${u.id===store.uni}"><i style="background:${u.tex?'radial-gradient(circle at 40% 40%,#d99a2b 0 25%,#1f3c94 30%)':u.sw}"></i>${u.name}</button>`).join('')}
 $('uni').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;store.uni=b.dataset.u;save();buildPlayer();renderUni();snd(660,.06,'triangle')});
 const RIDES=[{id:'skate',name:'Skateboard',sw:'#e8572a'},{id:'skuter',name:'Skuter listrik',sw:'#2b2f36'}];
@@ -1236,7 +1267,7 @@ const manual=k=>{if(k==='left'||k==='right')CAM.hold=true;act(k)};
 /* Android: layar penuh lalu kunci tegak; di iPhone pemain memutar sendiri */
 $('tegakin').onclick=async()=>{try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('portrait')}catch(e){$('tegakin').textContent='Matikan kunci rotasi, lalu tegakkan HP'}};
 /* kembali ke layar judul dari kartu menu, jeda, atau hasil */
-function keJudul(){run=false;paused=false;musStop();rainSound(0);camStop();for(const i of['pz','res','pause'])$(i).hidden=true;judulBuka();$('mulai').focus({preventScroll:true})}
+function keJudul(){catatLari('keluar');run=false;paused=false;musStop();rainSound(0);camStop();for(const i of['pz','res','pause'])$(i).hidden=true;judulBuka();$('mulai').focus({preventScroll:true})}
 document.querySelectorAll('.keJudul').forEach(b=>b.onclick=()=>{snd(440,.08,'triangle');keJudul()});
 $('jKembali').onclick=()=>keKantorMsg({t:'rpns-batal'});
 /* kartu Cara main dan Pengaturan terbuka di atas layar judul, menu, atau jeda; panel kontrol ikut dipinjam selama Pengaturan terbuka */
@@ -1245,12 +1276,13 @@ function tutupKartu(){if(!KB)return;const{i,dari,ktl}=KB;if(i==='atur'){simpanNa
 function simpanPf(p){PF={nm:'',g:'L',hj:false,...PF,...p};if(PF.g!=='P')PF.hj=false;store.pf=PF;save();semSet({pf:{...(semGet().pf||{}),...PF}})}
 const simpanNama=()=>{const n=$('nm').value.trim().slice(0,24);if(!OR&&n&&n!==(PF&&PF.nm))simpanPf({nm:n})};
 function aturTampil(){const p=PF||{g:'L'};$('aturPf').hidden=!!OR;$('pfSel').innerHTML=[['L','Laki-laki',p.g!=='P'],['P','Perempuan',p.g==='P'],['hj','Berhijab',!!p.hj]].map(([k,t,on])=>`<button data-p="${k}" aria-pressed="${on}" ${k==='hj'&&p.g!=='P'?'hidden':''}>${t}</button>`).join('');
-  for(const[i,t,on]of[['aMus','Musik',!!store.music],['aSfx','Efek suara',store.sfx!==false]]){$(i).setAttribute('aria-pressed',String(on));$(i).textContent=t+': '+(on?'aktif':'mati')}}
+  for(const[i,t,on]of[['aMus','Musik',!!store.music],['aSfx','Efek suara',store.sfx!==false],['aAn','Kirim statistik anonim',LACAK.boleh()]]){$(i).setAttribute('aria-pressed',String(on));$(i).textContent=t+': '+(on?'aktif':'mati')}}
 document.querySelectorAll('.bCara').forEach(b=>b.onclick=()=>{snd(660,.06,'triangle');bukaKartu('cara',b)});
 document.querySelectorAll('.bAtur').forEach(b=>b.onclick=()=>{snd(660,.06,'triangle');bukaKartu('atur',b);const k=$('ktl');KB.ktl=[k.parentNode,k.nextSibling];ktlKe($('aturOk'));renderKtl();$('nm').value=PF&&PF.nm||'';aturTampil()});
 $('caraOk').onclick=$('aturOk').onclick=tutupKartu;
 $('pfSel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.p;simpanPf(k==='hj'?{hj:!PF.hj}:{g:k});buildPlayer();aturTampil();$('pfSel').querySelector('[data-p="'+k+'"]').focus();snd(660,.06,'triangle')});
 $('aMus').onclick=()=>{$('mus').click();aturTampil()};
+$('aAn').onclick=()=>{LACAK.atur(!LACAK.boleh());aturTampil();snd(660,.06,'triangle')};
 $('aSfx').onclick=()=>{store.sfx=store.sfx===false;save();aturTampil();snd(660,.06,'triangle')};
 $('mulai').onclick=()=>{snd(660,.1,'triangle');judulTutup();$('go').focus({preventScroll:true})};
 $('go').onclick=()=>denganKamera(start);$('again').onclick=()=>denganKamera(start);
